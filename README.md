@@ -1,24 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Payment Gateway (Mock)
+
+A **mock payment gateway** built with **Next.js (App Router)** + **TypeScript** + **Redux Toolkit** + **Tailwind CSS**.
+
+- **No third-party payment SDKs** (no Stripe/Razorpay/PayPal).
+- Payments go through a **mock API** at `POST /api/pay` that randomly returns `success`, `failed`, or `timeout`.
+- Transaction history persists in `localStorage` under the key `pg_txn_history`.
+- Light/Dark theme toggle is class-based (`.dark`) and persisted in `localStorage` as `pg_theme`.
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 18+ (recommended 20+)
+- npm
+
+### Install dependencies
+
+```bash
+npm install
+```
+
+### Run the dev server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Build for production
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm run start
+```
+
+## Project structure
+
+All app code lives under `src/`:
+
+- `src/app/`: Next.js App Router pages + API routes
+- `src/app/api/pay/route.ts`: mock payment endpoint
+- `src/components/`: UI components (form, preview, status, history, theme toggle)
+- `src/store/`: Redux Toolkit store + slices
+- `src/utils/`: validation, formatting, localStorage persistence
+- `src/hooks/`: card detection + payment submission/retry hook
+
+## Assumptions
+
+- **Mock API behavior**:
+  - Random outcome:
+    - `< 0.15` waits 8s then returns `timeout`
+    - `< 0.40` returns `failed` with reason `"Insufficient funds"`
+    - otherwise returns `success`
+  - Client uses an `AbortController` to abort after **6000ms**, which is treated as a timeout on the UI.
+- **Card validation**:
+  - Amex (`34`/`37`) requires **15 digits**
+  - All other cards require **16 digits**
+  - CVV is **4 digits** for Amex, otherwise **3 digits**
+- **Transaction history**:
+  - Stored locally in the browser only (no database).
+  - The most recent transaction is shown first.
+- **Theme**:
+  - Theme is controlled via the `.dark` class (Tailwind v4 `@custom-variant` is configured).
+
+## What I’d improve with more time
+
+- **Better card validation**:
+  - Add Luhn checksum and stricter BIN ranges (especially for Mastercard 2-series).
+- **Better UX + accessibility**:
+  - Add a real modal dialog for transaction details (focus trap + escape handling).
+  - Add `aria-invalid` on inputs and more keyboard shortcuts.
+- **More resilient networking**:
+  - Retry with exponential backoff for network errors only, not business failures.
+  - Show clearer offline indicators.
+- **Testing**:
+  - Unit tests for `utils/*` and `hooks/usePayment`.
+  - Component tests for form validation + retry states.
+- **Security hardening (demo-level)**:
+  - Never persist sensitive fields; ensure card fields are not logged and are cleared after submission.
+  - Add server-side schema validation for the API request body.
 
 ## Learn More
 
